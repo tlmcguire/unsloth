@@ -524,6 +524,7 @@ from routes import (
     video_router,
     video_openai_router,
     youtube_router,
+    three_d_router,
 )
 import routes.browser as _browser_routes
 from routes.llama import router as llama_router
@@ -1281,6 +1282,12 @@ async def lifespan(app: FastAPI):
     from core.systemone.laya_runtime import shutdown as shutdown_decisions
 
     await asyncio.to_thread(shutdown_decisions)
+
+    try:
+        from core.inference.tool_tasks import stop_all as _stop_tool_tasks
+        await asyncio.to_thread(_stop_tool_tasks)
+    except Exception as exc:
+        logger.warning("stopping background tool tasks failed at shutdown: %s", exc)
 
     await run_lifespan_shutdown(
         terminate_hub_downloads,
@@ -2353,6 +2360,11 @@ app.include_router(
     prefix = "/api/inference/chat-runs",
     tags = ["inference"],
 )
+app.include_router(
+    __import__("routes.tool_tasks", fromlist = ["router"]).router,
+    prefix = "/api/inference/tool-tasks",
+    tags = ["inference"],
+)
 app.include_router(inference_router, prefix = "/api/inference", tags = ["inference"])
 # Unsloth-only inference endpoints (cancel, etc.) are not on the /v1 OpenAI-compat prefix.
 app.include_router(inference_studio_router, prefix = "/api/inference", tags = ["inference"])
@@ -2361,6 +2373,8 @@ app.include_router(inference_studio_router, prefix = "/api/inference", tags = ["
 app.include_router(video_router, prefix = "/api/inference", tags = ["inference"])
 app.include_router(video_openai_router, prefix = "/api/inference", tags = ["inference"])
 app.include_router(video_restyle_router, prefix = "/api/inference", tags = ["inference"])
+# Unsloth-only image-to-3D endpoints; not exposed on the /v1 OpenAI-compat prefix.
+app.include_router(three_d_router, prefix = "/api/inference", tags = ["inference"])
 app.include_router(video_openai_router, prefix = "/v1", tags = ["openai-compat"])
 
 app.include_router(inference_router, prefix = "/v1", tags = ["openai-compat"])
