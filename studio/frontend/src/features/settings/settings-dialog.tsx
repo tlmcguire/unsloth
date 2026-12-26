@@ -23,6 +23,7 @@ import { ListScrollbar } from "@/components/assistant-ui/composer-model-picker/l
 import { useUiSpaceScale } from "@/hooks/use-ui-space-scale";
 import { scheduleIdleTask } from "@/lib/schedule-idle-task";
 import {
+  Activity01Icon,
   Download01Icon,
   Refresh01Icon,
   Cursor02Icon,
@@ -91,6 +92,8 @@ interface SettingsPanelProps {
 
 // Loaded on first view so panels do not run before first paint; also drives the prefetch.
 const TAB_LOADERS = {
+  activity: () =>
+    import("./tabs/activity-tab").then((m) => ({ default: m.ActivityTab })),
   accounts: () =>
     import("./tabs/accounts-tab").then((m) => ({ default: m.AccountsTab })),
   general: () =>
@@ -350,6 +353,11 @@ const TABS: TabDef[] = [
     icon: UserCircleIcon,
   },
   {
+    id: "activity",
+    labelKey: "settings.tabs.activity",
+    icon: Activity01Icon,
+  },
+  {
     id: "agents",
     labelKey: "settings.tabs.agents",
     icon: BotIcon,
@@ -431,7 +439,7 @@ export const SETTINGS_NAV_GROUPS: {
   },
   {
     headingKey: "settings.navGroups.dataAccess",
-    ids: ["import-export", "data", "sandbox", "accounts", "library", "knowledge"],
+    ids: ["import-export", "data", "sandbox", "accounts", "activity", "library", "knowledge"],
   },
   { headingKey: null, ids: ["debugging", "about"] },
 ];
@@ -759,6 +767,7 @@ export function SettingsDialog() {
   }, [open]);
   const tabButtonRefs = useRef<Record<SettingsTab, HTMLButtonElement | null>>({
     accounts: null,
+    activity: null,
     general: null,
     profile: null,
     appearance: null,

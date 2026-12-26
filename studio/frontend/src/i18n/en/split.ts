@@ -12,6 +12,7 @@ import type { MessageTree } from "../types.ts";
  * lazy by default; tests/i18n-surface-strings.test.ts names any startup module that uses one.
  */
 export const LAZY_SURFACES: Readonly<Record<string, readonly string[]>> = {
+  activityNotice: [],
   chatPage: [],
   chatComposer: [],
   chatCompare: [],

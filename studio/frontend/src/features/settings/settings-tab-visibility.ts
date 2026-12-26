@@ -7,6 +7,7 @@ import type { SettingsTab } from "./stores/settings-dialog-store";
 // see 403s; Sandbox is excluded: only OS sections are owner-only (SandboxTab skips them).
 export const OWNER_ONLY_SETTINGS_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab>([
   "accounts",
+  "activity",
   "resources",
   "remote-lan",
   "agents",

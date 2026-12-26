@@ -161,6 +161,7 @@ const SETTINGS_TAB_LABELS: Record<SettingsTab, TranslationKey> = {
   general: "settings.tabs.general",
   profile: "settings.tabs.profile",
   accounts: "settings.tabs.accounts",
+  activity: "settings.tabs.activity",
   appearance: "settings.tabs.appearance",
   resources: "settings.tabs.resources",
   chat: "settings.tabs.chat",

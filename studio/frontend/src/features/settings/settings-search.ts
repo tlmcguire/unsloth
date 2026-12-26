@@ -8,6 +8,13 @@ import type { SettingsTab } from "./stores/settings-dialog-store";
 
 /** Tab names always match, so tabs without translatable rows stay reachable. */
 export const SETTINGS_SEARCH_INDEX: Record<SettingsTab, TranslationKey[]> = {
+  activity: [
+    "settings.activity.title",
+    "settings.activity.level",
+    "settings.activity.contentTitle",
+    "settings.activity.retentionTitle",
+    "settings.activity.recordsTitle",
+  ],
   accounts: [
     "settings.accounts.title",
     "settings.accounts.create",

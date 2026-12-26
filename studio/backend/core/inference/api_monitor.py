@@ -18,6 +18,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from core.admin_activity import ActivityEvent, mark_recorded
+from core.admin_activity import observe as observe_activity
 from utils.account_context import current_account_id
 from storage.api_usage_db import (
     MAX_ENDPOINT_CHARS,
@@ -420,6 +422,7 @@ class ApiMonitor:
     ) -> str:
         if not self._enabled:
             return ""
+        mark_recorded()
         now = time.time()
         entry = ApiMonitorEntry(
             id = f"apireq_{uuid.uuid4().hex}",
@@ -490,6 +493,10 @@ class ApiMonitor:
         with self._lock:
             self._entries.appendleft(entry)
             self._trim_terminal_locked()
+            # A running row is recorded when it finishes.
+            activity = None if running else _activity_event(entry)
+        if activity is not None:
+            observe_activity(activity)
         return entry.id
 
     def relabel(self, entry_id: Optional[str], model: str) -> None:
@@ -936,7 +943,9 @@ class ApiMonitor:
             self._entries.appendleft(entry)
             self._trim_terminal_locked()
             notification = self._terminal_notification_locked(entry)
+            activity = _activity_event(entry)
         self._notify_terminal(notification)
+        observe_activity(activity)
 
     def fail_open(self, entry_id: Optional[str], error: str) -> None:
         """Fail only a still-open row: unlike :meth:`fail`, a catch-all in a
@@ -950,7 +959,9 @@ class ApiMonitor:
                 return
             self._fail_locked(entry, error)
             notification = self._terminal_notification_locked(entry)
+            activity = _activity_event(entry)
         self._notify_terminal(notification)
+        observe_activity(activity)
 
     def fail(self, entry_id: Optional[str], error: str) -> None:
         if not entry_id:
@@ -968,7 +979,9 @@ class ApiMonitor:
                 return
             self._fail_locked(entry, error)
             notification = self._terminal_notification_locked(entry)
+            activity = _activity_event(entry)
         self._notify_terminal(notification)
+        observe_activity(activity)
 
     def _fail_locked(self, entry: ApiMonitorEntry, error: str) -> None:
         _append_stream_tool_previews(entry, entry.openai_stream_tool_calls)
@@ -1163,6 +1176,32 @@ class ApiMonitor:
             hidden &= live
             if not hidden:
                 del self._hidden_shared[key]
+
+
+def _activity_event(entry: ApiMonitorEntry) -> ActivityEvent:
+    """Copy of a finished row for the owner's opt-in activity view, which applies its own policy."""
+    return ActivityEvent(
+        id = entry.id,
+        kind = entry.kind,
+        account_id = entry.account_id,
+        started_at = entry.started_at,
+        finished_at = entry.finished_at,
+        endpoint = entry.endpoint,
+        method = entry.method,
+        model = entry.model,
+        status = entry.status,
+        via_api_key = entry.via_api_key,
+        prompt_tokens = entry.prompt_tokens,
+        completion_tokens = entry.completion_tokens,
+        total_tokens = entry.total_tokens,
+        duration_ms = max(0, int((entry.finished_monotonic - entry.started_monotonic) * 1000)),
+        error = entry.error,
+        event = entry.event,
+        reason = entry.reason,
+        prompt = entry.prompt,
+        reply = entry.reply,
+        prompt_complete = entry.prompt_complete,
+    )
 
 
 api_monitor = ApiMonitor(enabled = not _api_monitor_disabled())

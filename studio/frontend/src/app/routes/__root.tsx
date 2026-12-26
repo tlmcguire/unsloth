@@ -268,6 +268,12 @@ const CreateImageDownloads = lazy(() =>
   })),
 );
 
+const ActivityNotice = lazy(() =>
+  import("@/features/activity-notice/activity-notice").then((m) => ({
+    default: m.ActivityNotice,
+  })),
+);
+
 const ImagesPage = lazy(() =>
   loadImagesPage().then((m) => ({ default: m.ImagesPage })),
 );
@@ -930,6 +936,13 @@ function RootLayout() {
         <LazyImportBoundary fallback={null}>
           <Suspense fallback={null}>
             <CreateImageDownloads />
+          </Suspense>
+        </LazyImportBoundary>
+      )}
+      {!isAuthFlowRoute && (
+        <LazyImportBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <ActivityNotice />
           </Suspense>
         </LazyImportBoundary>
       )}

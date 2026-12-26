@@ -11,6 +11,7 @@ from fastapi.security.utils import get_authorization_scheme_param
 import jwt
 from starlette.concurrency import run_in_threadpool
 
+from core.admin_activity import note_seen
 from utils.account_context import OWNER, AccountContext, as_api_caller, bind_account
 
 from .storage import (
@@ -485,6 +486,7 @@ async def _get_current_credential(
                 model_switch = bool(record.get("key_model_switch")),
             )
         )
+        note_seen(record["account_id"], True)
         return record["username"], generation
 
     subject = _decode_subject_without_verification(token)
@@ -530,4 +532,5 @@ async def _get_current_credential(
             status_code = status.HTTP_403_FORBIDDEN,
             detail = "Password change required",
         )
+    note_seen(record["account_id"], False)
     return subject, credential_generation(jwt_secret)

@@ -602,6 +602,9 @@ from routes.characters import personas_router
 from routes.characters import router as characters_router
 from routes.library import router as library_router
 from routes.profile_stats import router as profile_stats_router
+from core.admin_activity import RejectedRequestMiddleware
+from core.inference.api_monitor import api_monitor
+from routes.admin_activity import router as admin_activity_router
 from auth import policy as auth_policy, storage
 from auth.authentication import authenticated_via_api_key, get_current_subject
 from hub.utils.host_paths import redact_inventory_host_paths
@@ -1298,6 +1301,10 @@ async def lifespan(app: FastAPI):
 
     _api_usage_writer_lease = _acquire_api_usage_writer()
     _api_usage_callback_lease = _api_monitor.acquire_terminal_callback(_enqueue_api_usage)
+    # Applies activity retention on a server that sits idle (no-op while the view was never enabled).
+    from core import admin_activity as _admin_activity
+
+    _admin_activity.start()
     yield
 
     # Remove only this callback; a live sibling keeps the writer, and the last owner drains off-loop.
@@ -1320,6 +1327,7 @@ async def lifespan(app: FastAPI):
     await asyncio.to_thread(_claude_desktop, "shutdown")
 
     await asyncio.to_thread(_release_api_usage_writer, _api_usage_writer_lease)
+    await asyncio.to_thread(_admin_activity.flush)
 
     from core.inference.openai_codex_auth import shutdown_flows
 
@@ -2437,6 +2445,8 @@ from auth.x_api_key import XApiKeyMiddleware  # noqa: E402
 
 # Added last so it is outermost: every Authorization reader below sees the rewritten header.
 app.add_middleware(XApiKeyMiddleware)
+# Outermost, so it sees the final status of every inference request.
+app.add_middleware(RejectedRequestMiddleware, enabled = lambda: api_monitor.enabled)
 
 app.include_router(auth_router, prefix = "/api/auth", tags = ["auth"])
 app.include_router(
@@ -2497,6 +2507,7 @@ app.include_router(character_chats_router, prefix = "/api/characters/chats", tag
 app.include_router(characters_router, prefix = "/api/characters", tags = ["characters"])
 app.include_router(library_router, prefix = "/api/library", tags = ["library"])
 app.include_router(profile_stats_router, prefix = "/api/profile", tags = ["profile"])
+app.include_router(admin_activity_router, prefix = "/api/activity", tags = ["activity"])
 app.include_router(datasets_router, prefix = "/api/datasets", tags = ["datasets"])
 app.include_router(data_recipe_router, prefix = "/api/data-recipe", tags = ["data-recipe"])
 app.include_router(llama_router, prefix = "/api/llama", tags = ["llama"])

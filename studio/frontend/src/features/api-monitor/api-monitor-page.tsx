@@ -91,6 +91,8 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  Suspense,
+  lazy,
   memo,
   useCallback,
   useDeferredValue,
@@ -144,6 +146,13 @@ import {
   idleMonitorStatus,
   transcriptionRowStatus,
 } from "./transcription-status";
+
+// Owner only, so its code is fetched only for the owner.
+const ActivityHistory = lazy(() =>
+  import("@/features/settings/components/activity-records").then((module) => ({
+    default: module.ActivityRecords,
+  })),
+);
 
 const API_INFERENCE_PREFIX_RE = /^\/api\/inference/;
 const V1_PREFIX_RE = /^\/v1\//;
@@ -2200,6 +2209,11 @@ export function ApiMonitorPage(): ReactElement {
           )}
         </section>
 
+        {isOwner ? (
+          <Suspense fallback={null}>
+            <ActivityHistory revision={0} />
+          </Suspense>
+        ) : null}
         <SavedModelSettingsPanel />
         <ApiExampleDialog
           open={exampleModel != null}
